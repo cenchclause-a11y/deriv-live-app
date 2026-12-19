@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deriv Volatility Analyzer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 760px;
+      width: 100%;
+    }
+    .disclaimer {
+      background: rgba(234, 179, 8, 0.12);
+      border: 1px solid var(--yellow);
+      color: #fef08a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+    .card {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    h2 { margin: 0; font-size: 1.2rem; }
+    .status {
+      font-size: 0.85rem;
+      margin-top: 6px;
+      font-weight: 500;
+    }
+    select, input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #334155;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .appid-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #334155;
+      font-size: 0.85rem;
+    }
+    .btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .card h3 {
+      margin: 0 0 10px 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .big-num {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .bar-bg {
+      background: #334155;
+      height: 12px;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      margin: 8px 0;
+    }
+    .bar-green { background: var(--green); transition: width 0.25s; }
+    .bar-yellow { background: var(--yellow); transition: width 0.25s; }
+    .bar-red { background: var(--red); transition: width 0.25s; }
+    .barrier-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .barrier-btn {
+      padding: 10px 0;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .barrier-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .digits-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .digit-box {
+      background: var(--bg);
+      padding: 10px 4px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid #334155;
+    }
+    .digit-box.over { border-color: var(--green); }
+    .digit-box.under { border-color: var(--red); }
+    .digit-box.equal { border-color: var(--yellow); background: rgba(234, 179, 8, 0.12); }
+    .digit-num { font-size: 1.15rem; font-weight: 700; }
+    .digit-pct { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .note-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="disclaimer">
+      <strong>Risk Notice:</strong> Synthetic indices run on a certified Random Number Generator (RNG). Past digits do not predict future ticks. Use this tool strictly for statistical tracking.
+    </div>
+
+    <div class="card">
+      <div class="header-top">
+        <div>
+          <h2>Deriv Volatility Analyzer</h2>
+          <div class="status" id="status" style="color:#eab308;">Starting up...</div>
+        </div>
+        <select id="marketSelect">
+          <option value="R_10">Volatility 10</option>
+          <option value="R_25">Volatility 25</option>
+          <option value="R_50">Volatility 50</option>
+          <option value="R_75" selected>Volatility 75</option>
+          <option value="R_100">Volatility 100</option>
+          <option value="1HZ10V">Volatility 10 (1s)</option>
+          <option value="1HZ100V">Volatility 100 (1s)</option>
+        </select>
+      </div>
+
+      <div class="appid-row">
+        <span style="color:var(--muted);">Deriv App ID:</span>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="appIdInput" value="1089" style="width:110px;" placeholder="App ID" />
+          <button class="btn" id="connectBtn">Connect</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Live Price & Last Digit</h3>
+        <div class="big-num" id="quoteDisplay">--.--</div>
+        <div style="margin-top:6px; color:var(--muted);">
+          Last Digit: <strong id="lastDigit" style="color:var(--text); font-size:1.3rem;">-</strong>
+          <span id="lastRel" style="margin-left:8px; font-size:0.85rem;"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Even vs. Odd (<span id="sampleCount">0</span>/100 Ticks)</h3>
+        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">
+          <span style="color:var(--green);">Even: <span id="evenPct">50.0%</span></span>
+          <span style="color:var(--red);">Odd: <span id="oddPct">50.0%</span></span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-green" id="evenBar" style="width:50%;"></div>
+          <div class="bar-red" id="oddBar" style="width:50%;"></div>
+        </div>
+        <div class="note-box" id="eoNote">Waiting for live ticks...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Over / Under Digit Barrier (Selected: <strong id="barrierLabel" style="color:var(--accent);">4</strong>)</h3>
+      <div class="barrier-bar" id="barrierButtons"></div>
+
+      <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.88rem; margin-top:10px;">
+        <span style="color:var(--green);">Over <span class="b-val">4</span>: <span id="overPct">0.0%</span></span>
+        <span style="color:var(--yellow);">Equal <span class="b-val">4</span>: <span id="equalPct">0.0%</span></span>
+        <span style="color:var(--red);">Under <span class="b-val">4</span>: <span id="underPct">0.0%</span></span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-green" id="overBar" style="width:50%;"></div>
+        <div class="bar-yellow" id="equalBar" style="width:10%;"></div>
+        <div class="bar-red" id="underBar" style="width:40%;"></div>
+      </div>
+      <div class="note-box" id="ouNote">Tap any digit 0–9 above to set your barrier.</div>
+    </div>
+
+    <div class="card">
+      <h3>Digit Distribution (0–9)</h3>
+      <div class="digits-grid" id="digitsGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    const SERVERS = [
+      "wss://ws.derivws.com/websockets/v3",
+      "wss://ws.binaryws.com/websockets/v3"
+    ];
+    let serverIdx = 0;
+    let ws = null;
+    let pingLoop = null;
+    let retryLoop = null;
+    let ticks = [];
+    let barrier = 4;
+
+    const statusEl = document.getElementById("status");
+    const marketSelect = document.getElementById("marketSelect");
+    const appIdInput = document.getElementById("appIdInput");
+    const connectBtn = document.getElementById("connectBtn");
+
+    const savedId = localStorage.getItem("deriv_custom_appid");
+    if (savedId) appIdInput.value = savedId;
+
+    function buildUI() {
+      const grid = document.getElementById("digitsGrid");
+      const bar = document.getElementById("barrierButtons");
+      grid.innerHTML = "";
+      bar.innerHTML = "";
+
+      for (let i = 0; i <= 9; i++) {
+        grid.innerHTML += `
+          <div class="digit-box" id="box-${i}">
+            <div class="digit-num">${i}</div>
+            <div class="digit-pct" id="pct-${i}">0.0%</div>
+          </div>`;
+
+        const btn = document.createElement("button");
+        btn.className = "barrier-btn" + (i === barrier ? " active" : "");
+        btn.textContent = i;
+        btn.onclick = () => {
+          barrier = i;
+          document.getElementById("barrierLabel").textContent = i;
+          document.querySelectorAll(".b-val").forEach(el => el.textContent = i);
+          document.querySelectorAll(".barrier-btn").forEach((b, idx) => b.classList.toggle("active", idx === i));
+          renderStats();
+        };
+        bar.appendChild(btn);
+      }
+    }
+
+    function startStream() {
+      clearInterval(pingLoop);
+      clearTimeout(retryLoop);
+      if (ws) {
+        ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+        ws.close();
+      }
+      ticks = [];
+
+      const symbol = marketSelect.value;
+      const appId = (appIdInput.value || "1089").trim();
+      localStorage.setItem("deriv_custom_appid", appId);
+
+      const url = SERVERS[serverIdx % SERVERS.length] + "?app_id=" + encodeURIComponent(appId);
+      statusEl.textContent = "Connecting to Deriv...";
+      statusEl.style.color = "#eab308";
+
+      try {
+        ws = new WebSocket(url);
+      } catch (err) {
+        statusEl.textContent = "Browser blocked connection: " + err.message;
+        statusEl.style.color = "#ef4444";
+        return;
+      }
+
+      ws.onopen = () => {
+        statusEl.textContent = "Connected • Live " + symbol + " (App ID: " + appId + ")";
+        statusEl.style.color = "#22c55e";
+        ws.send(JSON.stringify({ ticks: symbol, subscribe: 1 }));
+
+        pingLoop = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ ping: 1 }));
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.error) {
+          statusEl.textContent = "Deriv Error: " + msg.error.message;
+          statusEl.style.color = "#ef4444";
+          return;
+        }
+        if (msg.tick) {
+          const price = Number(msg.tick.quote).toFixed(msg.tick.pip_size);
+          const digit = parseInt(price.slice(-1), 10);
+
+          document.getElementById("quoteDisplay").textContent = price;
+          document.getElementById("lastDigit").textContent = digit;
+
+          const rel = document.getElementById("lastRel");
+          if (digit > barrier) {
+            rel.textContent = "(Over " + barrier + ")";
+            rel.style.color = "#22c55e";
+          } else if (digit < barrier) {
+            rel.textContent = "(Under " + barrier + ")";
+            rel.style.color = "#ef4444";
+          } else {
+            rel.textContent = "(Equal " + barrier + ")";
+            rel.style.color = "#eab308";
+          }
+
+          ticks.push(digit);
+          if (ticks.length > 100) ticks.shift();
+          renderStats();
+        }
+      };
+
+      ws.onerror = () => {
+        statusEl.textContent = "Network hiccup — switching server...";
+        statusEl.style.color = "#ef4444";
+      };
+
+      ws.onclose = () => {
+        clearInterval(pingLoop);
+        serverIdx++;
+        statusEl.textContent = "Reconnecting in 3 seconds...";
+        statusEl.style.color = "#eab308";
+        retryLoop = setTimeout(startStream, 3000);
+      };
+    }
+
+    function renderStats() {
+      const total = ticks.length;
+      if (total === 0) return;
+
+      document.getElementById("sampleCount").textContent = total;
+      let even = 0, over = 0, under = 0, equal = 0;
+      const counts = Array(10).fill(0);
+
+      for (const d of ticks) {
+        if (d % 2 === 0) even++;
+        if (d > barrier) over++;
+        else if (d < barrier) under++;
+        else equal++;
+        counts[d]++;
+      }
+
+      const evenPct = ((even / total) * 100).toFixed(1);
+      const oddPct = (100 - evenPct).toFixed(1);
+      document.getElementById("evenPct").textContent = evenPct + "%";
+      document.getElementById("oddPct").textContent = oddPct + "%";
+      document.getElementById("evenBar").style.width = evenPct + "%";
+      document.getElementById("oddBar").style.width = oddPct + "%";
+
+      const eoNote = document.getElementById("eoNote");
+      if (total < 20) eoNote.textContent = "Collecting baseline (" + total + "/20 ticks)...";
+      else if (evenPct >= 60) eoNote.textContent = "Skew: Even dominant (" + evenPct + "%).";
+      else if (oddPct >= 60) eoNote.textContent = "Skew: Odd dominant (" + oddPct + "%).";
+      else eoNote.textContent = "Even/Odd split within normal random range.";
+
+      const overPct = ((over / total) * 100).toFixed(1);
+      const equalPct = ((equal / total) * 100).toFixed(1);
+      const underPct = ((under / total) * 100).toFixed(1);
+
+      document.getElementById("overPct").textContent = overPct + "%";
+      document.getElementById("equalPct").textContent = equalPct + "%";
+      document.getElementById("underPct").textContent = underPct + "%";
+      document.getElementById("overBar").style.width = overPct + "%";
+      document.getElementById("equalBar").style.width = equalPct + "%";
+      document.getElementById("underBar").style.width = underPct + "%";
+
+      document.getElementById("ouNote").textContent =
+        "Barrier " + barrier + " — Expected Over: " + ((9 - barrier) * 10) + "% | Expected Under: " + (barrier * 10) + "%";
+
+      for (let i = 0; i <= 9; i++) {
+        document.getElementById("pct-" + i).textContent = ((counts[i] / total) * 100).toFixed(1) + "%";
+        const box = document.getElementById("box-" + i);
+        box.className = "digit-box";
+        if (i > barrier) box.classList.add("over");
+        else if (i < barrier) box.classList.add("under");
+        else box.classList.add("equal");
+      }
+    }
+
+    marketSelect.addEventListener("change", startStream);
+    connectBtn.addEventListener("click", startStream);
+    buildUI();
+    startStream();
+  </script>
+</body>
+</html>
